@@ -110,7 +110,7 @@ const CLI_WORKFLOWS = [
 describe("discoverCommands", () => {
   it("offers the CLI's own workflows first", async () => {
     expect((await discoverCommands(workspace)).commands).toEqual(
-      CLI_WORKFLOWS.map((name) => ({ name, description: expect.any(String) })),
+      CLI_WORKFLOWS.map((name) => ({ name, description: expect.any(String), kind: "command" })),
     );
   });
 
@@ -122,10 +122,10 @@ describe("discoverCommands", () => {
 
     const commands = (await discoverCommands(workspace)).commands;
     expect(commands.slice(CLI_WORKFLOWS.length)).toEqual([
-      { name: "root-0", description: "Root 0" },
-      { name: "root-1", description: "Root 1" },
-      { name: "root-2", description: "Root 2" },
-      { name: "root-3", description: "Root 3" },
+      { name: "root-0", description: "Root 0", kind: "skill" },
+      { name: "root-1", description: "Root 1", kind: "skill" },
+      { name: "root-2", description: "Root 2", kind: "skill" },
+      { name: "root-3", description: "Root 3", kind: "skill" },
     ]);
   });
 
@@ -141,6 +141,7 @@ describe("discoverCommands", () => {
     expect((await discoverCommands(workspace)).commands.at(-1)).toEqual({
       name: "probe-front-name",
       description: "A folded description over two lines",
+      kind: "skill",
     });
   });
 
@@ -176,6 +177,7 @@ describe("discoverCommands", () => {
     expect((await discoverCommands(workspace)).commands.at(-1)).toEqual({
       name: "firebase:firebase-basics",
       description: "Firebase basics",
+      kind: "skill",
     });
   });
 
@@ -189,6 +191,7 @@ describe("discoverCommands", () => {
     expect((await discoverCommands(workspace)).commands.at(-1)).toEqual({
       name: "android-cli-plugin:..:android-cli",
       description: "Android CLI",
+      kind: "skill",
     });
   });
 
@@ -234,6 +237,7 @@ describe("discoverCommands", () => {
     expect((await discoverCommands(workspace)).commands.at(-1)).toEqual({
       name: "migrate-workflows",
       description: "Migrate legacy workflows",
+      kind: "skill",
     });
   });
 
@@ -262,7 +266,7 @@ describe("discoverCommands", () => {
 
     const commands = (await discoverCommands(workspace)).commands;
     expect(commands.filter((command) => command.name === "release-notes")).toEqual([
-      { name: "release-notes", description: "Workspace copy" },
+      { name: "release-notes", description: "Workspace copy", kind: "skill" },
     ]);
   });
 
@@ -272,7 +276,7 @@ describe("discoverCommands", () => {
     }
 
     const triage = (await discoverCommands(workspace)).commands.filter((command) => command.name === "triage");
-    expect(triage).toEqual([{ name: "triage", description: "Root 0" }]);
+    expect(triage).toEqual([{ name: "triage", description: "Root 0", kind: "skill" }]);
   });
 
   it("offers every command once when a name is claimed twice", async () => {
@@ -293,6 +297,7 @@ describe("discoverCommands", () => {
     expect(discovered.commands.at(-1)).toEqual({
       name: "release-notes",
       description: "Draft notes",
+      kind: "skill",
     });
     expect(discovered.expanded.get("release-notes")).toEqual({
       name: "release-notes",
@@ -351,7 +356,7 @@ describe("discoverCommands", () => {
 
     const discovered = await discoverCommands(workspace);
     expect(discovered.commands.filter((command) => command.name === "release-notes")).toEqual([
-      { name: "release-notes", description: "Workspace copy" },
+      { name: "release-notes", description: "Workspace copy", kind: "skill" },
     ]);
     expect(discovered.expanded.has("release-notes")).toBe(false);
   });
@@ -729,9 +734,9 @@ describe("discoverCommands", () => {
     );
 
     const commands = (await discoverCommands(workspace)).commands;
-    expect(commands).toContainEqual({ name: "repo-skill", description: "repo-skill" });
+    expect(commands).toContainEqual({ name: "repo-skill", description: "repo-skill", kind: "skill" });
     expect(commands.filter((command) => command.name === "home-skill")).toEqual([
-      { name: "home-skill", description: "home-skill" },
+      { name: "home-skill", description: "home-skill", kind: "skill" },
     ]);
   });
 

@@ -218,19 +218,31 @@ export function mapAcpToolDetail(
 }
 
 /**
+ * Built-in ACP workflows advertised by agy alongside user skills.
+ * Keep in sync with SYSTEM_COMMANDS and Paseo's built-in antigravity provider.
+ */
+const BUILTIN_ACP_COMMANDS = new Set([
+  ...SYSTEM_COMMANDS.map((cmd) => cmd.name),
+  "teamwork",
+]);
+
+export type AgyProviderCommand = ProviderCommand & { readonly kind?: "command" | "skill" };
+
+/**
  * Merges ACP available commands with Paseo system commands, preserving system command
  * precedence and commands.ts duplicate collision handling (first occurrence wins).
  */
 export function mergeAvailableCommands(
-  availableCommands: Array<{ name?: string; description?: string }>,
-): ProviderCommand[] {
-  const map = new Map<string, ProviderCommand>();
+  availableCommands: Array<{ name?: string; description?: string; kind?: "command" | "skill" }>,
+): AgyProviderCommand[] {
+  const map = new Map<string, AgyProviderCommand>();
   const systemNames = new Set<string>();
   for (const cmd of SYSTEM_COMMANDS) {
     systemNames.add(cmd.name);
     map.set(cmd.name, {
       name: cmd.name,
       description: cmd.description,
+      kind: "command",
     });
   }
   for (const cmd of availableCommands) {
@@ -249,6 +261,7 @@ export function mergeAvailableCommands(
     map.set(candidateName, {
       name: candidateName,
       description: cmd.description?.trim() ?? "",
+      kind: cmd.kind ?? (BUILTIN_ACP_COMMANDS.has(baseName) ? "command" : "skill"),
     });
   }
   return [...map.values()];
@@ -648,7 +661,7 @@ export class AcpSession implements ConfigStateSession {
   turnCounter = 0;
   interrupting = false;
   closing = false;
-  commands: ProviderCommand[] = [];
+  commands: AgyProviderCommand[] = [];
 
   pendingPlan: PendingPlan | null = null;
   readonly pendingQuestions = new Map<string, PendingQuestion>();
