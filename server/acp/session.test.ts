@@ -981,10 +981,11 @@ describe("ACP Session & Connection (Phase 3a)", () => {
     await connection.close();
   });
 
-  it("slash commands: preserves >128 commands and deduplicates overlapping system commands", () => {
+  it("slash commands: preserves >128 commands, tags skills, and deduplicates overlapping system commands", () => {
     const many = [
       { name: "plan", description: "ACP plan" },
       { name: "compact", description: "ACP compact" },
+      { name: "teamwork", description: "Team" },
       ...Array.from({ length: 150 }, (_, i) => ({
         name: `skill-${String(i).padStart(3, "0")}`,
         description: `Skill ${i}`,
@@ -995,6 +996,11 @@ describe("ACP Session & Connection (Phase 3a)", () => {
     expect(merged.some((c) => c.name === "what-did-you-learn")).toBe(true);
     expect(merged.some((c) => c.name === "plan (2)")).toBe(false);
     expect(merged.some((c) => c.name === "compact (2)")).toBe(false);
+    expect(merged.find((c) => c.name === "plan")?.kind).toBe("command");
+    expect(merged.find((c) => c.name === "compact")?.kind).toBe("command");
+    expect(merged.find((c) => c.name === "teamwork")?.kind).toBe("command");
+    expect(merged.find((c) => c.name === "what-did-you-learn")?.kind).toBe("skill");
+    expect(merged.find((c) => c.name === "skill-000")?.kind).toBe("skill");
   });
 
   it("crash recovery: fails running turn, then next prompt relaunches and resumes session", async () => {

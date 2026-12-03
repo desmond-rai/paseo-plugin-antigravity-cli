@@ -16,6 +16,7 @@ const execFileAsync = promisify(execFile);
 export interface AgyCommand {
   readonly name: string;
   readonly description: string;
+  readonly kind?: "command" | "skill";
 }
 
 /**
@@ -41,42 +42,51 @@ export const SYSTEM_COMMANDS: readonly AgyCommand[] = [
     // review headless, so the provider runs it as its own plan-mode turn instead.
     name: "plan",
     description: "Plan the task and offer the plan for approval before making any changes.",
+    kind: "command",
   },
   {
     name: "goal",
     description: "Run the task as a long-running goal and keep working until it is complete.",
+    kind: "command",
   },
   {
     name: "grill-me",
     description: "Interview you about the task, one question at a time, before starting work.",
+    kind: "command",
   },
   {
     name: "teamwork-preview",
     description: "Approach the task with a team of autonomous agents.",
+    kind: "command",
   },
   {
     name: "learn",
     description: "Record a behaviour for this workspace, in its GEMINI.md.",
+    kind: "command",
   },
   {
     name: "schedule",
     description: "Create a recurring, scheduled run of a task.",
+    kind: "command",
   },
   {
     name: "boost",
     description:
       "Approach the task with deep thinking, strategic planning, multiple perspectives, and rigorous verification.",
+    kind: "command",
   },
   {
     name: "browser",
     description:
       "Browse the web, search, and work with web applications, through Antigravity's browser agent.",
+    kind: "command",
   },
   {
     // Alone, agy summarizes the conversation and ends the turn with an empty answer; any text after
     // the name is answered once the conversation is compacted.
     name: "compact",
     description: "Compact the conversation to free context, then answer any message that follows.",
+    kind: "command",
   },
 ];
 
@@ -232,7 +242,11 @@ export async function discoverCommands(
     const root = join(plugin, "skills");
     const flat = await readSkill(join(root, "SKILL.md"), prefix);
     if (flat !== null && keep(flat.name)) {
-      remember(commands, { name: `${prefix}..:${flat.name}`, description: flat.description });
+      remember(commands, {
+        name: `${prefix}..:${flat.name}`,
+        description: flat.description,
+        kind: "skill",
+      });
     }
     await collectSkills(root, commands, prefix, keep);
   }
@@ -247,7 +261,9 @@ export async function discoverCommands(
     const skill = await readSkill(path);
     if (skill === null || commands.has(skill.name)) continue;
     remember(commands, skill);
-    if (commands.has(skill.name)) expanded.set(skill.name, { ...skill, dir, path });
+    if (commands.has(skill.name)) {
+      expanded.set(skill.name, { name: skill.name, description: skill.description, dir, path });
+    }
   }
   return { commands: [...commands.values()], expanded };
 }
@@ -295,7 +311,7 @@ async function collectSkills(
   for (const dir of await subdirectories(root)) {
     const skill = await readSkill(join(dir, "SKILL.md"), prefix);
     if (skill === null || !keep(skill.name)) continue;
-    remember(commands, { name: `${prefix}${skill.name}`, description: skill.description });
+    remember(commands, { name: `${prefix}${skill.name}`, description: skill.description, kind: "skill" });
   }
 }
 
@@ -351,7 +367,7 @@ async function readSkill(path: string, pluginPrefix = ""): Promise<AgyCommand | 
   // An empty prefix strips nothing, so a skill outside a plugin keeps its name as written.
   const name = declared?.startsWith(pluginPrefix) ? declared.slice(pluginPrefix.length) : declared;
   if (name === null || !COMMAND_NAME.test(name)) return null;
-  return { name, description: describeSkill(field(block, "description") ?? "") };
+  return { name, description: describeSkill(field(block, "description") ?? ""), kind: "skill" };
 }
 
 /** A frontmatter scalar, including the folded and literal blocks the CLI's own skills use. */
